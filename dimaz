@@ -1,0 +1,679 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local player = Players.LocalPlayer
+
+-- UI Constants
+local TWEEN_INFO = TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+local QUICK_INFO = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+-- Create GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "Tropaz_Butter_Restored"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Use Frame to prevent CanvasGroup rendering bugs on some executors
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 240, 0, 340)
+Main.Position = UDim2.new(0.5, -120, 0.4, 0)
+Main.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Main.Visible = false
+Main.Active = true
+Main.ClipsDescendants = true
+Main.Parent = ScreenGui
+
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 14)
+local Shadow = Instance.new("UIStroke", Main)
+Shadow.Color = Color3.fromRGB(200, 200, 200)
+Shadow.Thickness = 2
+
+-- TOP BAR
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 45);
+TopBar.BackgroundColor3 = Color3.fromRGB(252, 252, 252); TopBar.Active = true; TopBar.Parent = Main
+Instance.new("UICorner", TopBar).CornerRadius = UDim.new(0, 14)
+
+local ClientLabel = Instance.new("TextLabel")
+ClientLabel.Size = UDim2.new(0.4, 0, 1, 0);
+ClientLabel.Position = UDim2.new(0.08, 0, 0, 0); ClientLabel.BackgroundTransparency = 1; ClientLabel.Text = "TROPAZ"; ClientLabel.TextColor3 = Color3.fromRGB(40, 40, 40); ClientLabel.Font = Enum.Font.GothamBold;
+ClientLabel.TextSize = 14; ClientLabel.TextXAlignment = Enum.TextXAlignment.Left; ClientLabel.Parent = TopBar
+
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0, 26, 0, 26);
+MinBtn.Position = UDim2.new(1, -120, 0.5, -13); MinBtn.BackgroundColor3 = Color3.fromRGB(245, 245, 245); MinBtn.Text = "-"; MinBtn.TextColor3 = Color3.fromRGB(120, 120, 120);
+MinBtn.Font = Enum.Font.GothamBold; MinBtn.Parent = TopBar
+Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 8)
+
+local SwitchBtn = Instance.new("TextButton")
+SwitchBtn.Size = UDim2.new(0, 80, 0, 28);
+SwitchBtn.Position = UDim2.new(1, -92, 0.5, -14); SwitchBtn.BackgroundColor3 = Color3.fromRGB(245, 245, 245); SwitchBtn.Text = "WORLD ▼"; SwitchBtn.TextColor3 = Color3.fromRGB(100, 100, 100);
+SwitchBtn.Font = Enum.Font.GothamMedium; SwitchBtn.TextSize = 11; SwitchBtn.Parent = TopBar
+Instance.new("UICorner", SwitchBtn).CornerRadius = UDim.new(0, 8)
+
+-- PAGES
+local ContentFrame = Instance.new("Frame")
+ContentFrame.Size = UDim2.new(1, 0, 1, -45);
+ContentFrame.Position = UDim2.new(0, 0, 0, 45); ContentFrame.BackgroundTransparency = 1; ContentFrame.Parent = Main
+
+local function createPage(isVisible)
+    local page = Instance.new("ScrollingFrame")
+    page.Size = UDim2.new(1, -24, 0.95, 0);
+    page.Position = UDim2.new(0, 12, 0.02, 0); 
+    page.BackgroundTransparency = 1; 
+    page.ScrollBarThickness = 0; 
+    page.Visible = isVisible;
+    page.AutomaticCanvasSize = Enum.AutomaticSize.Y -- FIX: Forces scroll bar to always go all the way down automatically
+    page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    page.Parent = ContentFrame
+    Instance.new("UIListLayout", page).Padding = UDim.new(0, 10)
+    return page
+end
+
+local WorldPage = createPage(true)
+local PlayerPage = createPage(false)
+local UsefulPage = createPage(false)
+
+local function createBtn(text, parent, colorMode)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 38)
+    local bgColor = (colorMode == "Blue" and Color3.fromRGB(248, 252, 255)) or (colorMode == "Red" and Color3.fromRGB(255, 245, 245)) or Color3.fromRGB(255, 255, 255)
+    local textColor = (colorMode == "Blue" and Color3.fromRGB(0, 140, 255)) or (colorMode == "Red" and Color3.fromRGB(255, 80, 80)) or Color3.fromRGB(80, 80, 80)
+    btn.BackgroundColor3 = bgColor; btn.Text = text; btn.TextColor3 = textColor; btn.Font = Enum.Font.GothamMedium; btn.TextSize = 13; btn.AutoButtonColor = false;
+    btn.Parent = parent
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10);
+    Instance.new("UIStroke", btn).Color = Color3.fromRGB(235, 235, 235)
+    
+    -- Button Click Effect
+    local effectColor = Color3.fromRGB(0, 140, 255)
+    btn.MouseButton1Down:Connect(function()
+        task.spawn(function()
+            TweenService:Create(btn, TweenInfo.new(0.4), {TextColor3 = effectColor}):Play()
+            task.wait(0.4)
+            TweenService:Create(btn, TweenInfo.new(0.4), {TextColor3 = textColor}):Play()
+        end)
+    end)
+    
+    return btn
+end
+
+-- WORLD TAB
+createBtn("Delete Waves/Tsunamis ▼", WorldPage).MouseButton1Click:Connect(function()
+    for _, n in pairs({"WackyWaves", "Waves", "Tsunamis"}) do
+        local f = workspace:FindFirstChild(n, true)
+        if f then f:Destroy() end
+    end
+end)
+
+createBtn("Delete Win Walls ▼", WorldPage).MouseButton1Click:Connect(function()
+    local winsFolder = workspace:FindFirstChild("Wins")
+    if winsFolder then winsFolder:Destroy() end
+    
+    for _, n in pairs({"WinGate", "WinWall", "Win", "Gate", "Barriers"}) do
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v.Name == n or (v:IsA("TouchTransmitter") and v.Parent and v.Parent.Name:find("Win")) then
+                v:Destroy()
+            end
+        end
+    end
+end)
+
+createBtn("Delete VIP Doors ▼", WorldPage).MouseButton1Click:Connect(function()
+    local f = workspace:FindFirstChild("VIP", true)
+    if f then f:Destroy() end
+end)
+
+createBtn("Delete Barriers ▼", WorldPage).MouseButton1Click:Connect(function()
+    for _, v in pairs(workspace:GetDescendants()) do
+        if v.Name == "Border" then
+            v:Destroy()
+        end
+    end
+end)
+
+-- PLAYER TAB & TELEPORTS
+local TPOptionsFrame = Instance.new("Frame")
+TPOptionsFrame.Size = UDim2.new(1, 0, 0, 40);
+TPOptionsFrame.BackgroundTransparency = 1; TPOptionsFrame.ClipsDescendants = true; TPOptionsFrame.ZIndex = 5; TPOptionsFrame.Parent = PlayerPage
+local TPMainBtn = createBtn("Teleport To... ▼", TPOptionsFrame)
+local TPListFrame = Instance.new("Frame")
+TPListFrame.Size = UDim2.new(1, 0, 0, 600);
+TPListFrame.Position = UDim2.new(0, 0, 0, 50); TPListFrame.BackgroundTransparency = 1; TPListFrame.Parent = TPOptionsFrame
+Instance.new("UIListLayout", TPListFrame).Padding = UDim.new(0, 5)
+
+local function doTP(partName, isBase)
+    local char = player.Character
+    if char and char:FindFirstChild("HumanoidRootPart") then
+        if isBase then
+            local p = workspace:FindFirstChild("Plot_"..player.Name) or workspace:FindFirstChild("Plot_"..player.DisplayName)
+            if p and p:FindFirstChild("Spawn") then char.HumanoidRootPart.CFrame = p.Spawn.CFrame + Vector3.new(0,3,0) end
+        else
+            local f = workspace:FindFirstChild("ItemSpawners")
+            if f and f:FindFirstChild(partName) then char.HumanoidRootPart.CFrame = f[partName].CFrame + Vector3.new(0,3,0) end
+        end
+    end
+end
+
+createBtn("Teleport to Base ▼", TPListFrame, "Blue").MouseButton1Click:Connect(function() doTP(nil, true) end)
+createBtn("Teleport to Boss ▼", TPListFrame, "Red").MouseButton1Click:Connect(function() doTP("Boss") end)
+
+local RARITIES = {
+    {Name = "Common", MaxValue = 1000}, {Name = "Uncommon", MaxValue = 500},
+    {Name = "Rare", MaxValue = 1000}, {Name = "Epic", MaxValue = 5000},
+    {Name = "Legendary", MaxValue = 20000}, {Name = "Mythical", MaxValue = 100000},
+    {Name = "Cosmic", MaxValue = 500000}, {Name = "Secret", MaxValue = 1000000},
+    {Name = "Celestial", MaxValue = 80000000}, {Name = "Divine", MaxValue = 5000000000}
+}
+
+for _, rData in pairs(RARITIES) do
+    createBtn(rData.Name .. " ▼", TPListFrame).MouseButton1Click:Connect(function() doTP(rData.Name) end)
+end
+
+local tpExp = false
+TPMainBtn.MouseButton1Click:Connect(function()
+    tpExp = not tpExp
+    TweenService:Create(TPOptionsFrame, TWEEN_INFO, {Size = tpExp and UDim2.new(1, 0, 0, 600) or UDim2.new(1, 0, 0, 40)}):Play()
+    TPMainBtn.Text = tpExp and "Teleport To... ▲" or "Teleport To... ▼"
+end)
+
+-- CORE FORMATTING & PARSING HELPERS
+local function formatValue(v)
+    if v >= 1e9 then return string.format("%.1fB", v / 1e9)
+    elseif v >= 1e6 then return string.format("%.1fM", v / 1e6)
+    elseif v >= 1e3 then return string.format("%.1fK", v / 1e3)
+    else return tostring(v) end
+end
+
+local function parseEarningsText(str)
+    if not str then return 0 end
+    local text = tostring(str):upper()
+    local numStr = string.match(text, "[%d%.]+")
+    if not numStr then return 0 end
+    
+    local num = tonumber(numStr) or 0
+    if string.find(text, "T") then return num * 1e12 end
+    if string.find(text, "B") then return num * 1e9 end
+    if string.find(text, "M") then return num * 1e6 end
+    if string.find(text, "K") then return num * 1e3 end
+    return num
+end
+
+local function getToolEarnings(tool)
+    local textsToCheck = {tool.Name, tool.ToolTip or ""}
+    for _, child in pairs(tool:GetDescendants()) do
+        if child:IsA("StringValue") then table.insert(textsToCheck, child.Value)
+        elseif child:IsA("TextLabel") and (child.Name == "Earnings" or string.find(child.Text, "/s")) then
+            table.insert(textsToCheck, child.Text)
+        end
+    end
+    for _, text in ipairs(textsToCheck) do
+        local val = parseEarningsText(text)
+        if val > 0 then return val end
+    end
+    return 0
+end
+
+local function parseCarryCount(text)
+    if not text then return 0, 1 end
+    local cur, max = text:match("(%d+)/(%d+)")
+    if cur and max then
+        return tonumber(cur), tonumber(max)
+    end
+    local single = text:match("(%d+)")
+    if single then return tonumber(single), 1 end
+    return 0, 1
+end
+
+-- AUTO STORE LOGIC (DIRECT REMOTE VERSION WITH SELL MODEL)
+local autoStoreRunning = false
+local function startAutoStore(minKeepValue)
+    autoStoreRunning = true
+    local ReplicatedStorage = game:GetService("ReplicatedStorage")
+    local eventsFolder = ReplicatedStorage:WaitForChild("Events", 5)
+    local requestSellRemote = eventsFolder and eventsFolder:WaitForChild("RequestSell", 5)
+
+    if not requestSellRemote then
+        warn("CRITICAL: RequestSell RemoteEvent not found! Script cannot sell.")
+        return
+    end
+
+    spawn(function()
+        while autoStoreRunning do
+            if player.Character and player.Character:FindFirstChild("Humanoid") then
+                local toolsToSell = {}
+                for _, tool in pairs(player.Backpack:GetChildren()) do
+                    if not autoStoreRunning then break end
+                    
+                    if tool:IsA("Tool") then
+                        local itemVal = getToolEarnings(tool)
+                        if itemVal > 0 and itemVal <= minKeepValue then
+                            table.insert(toolsToSell, tool)
+                        end
+                    end
+                end
+
+                if #toolsToSell > 0 then
+                    local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+                    local hum = player.Character.Humanoid
+                    
+                    local sellModel = workspace:FindFirstChild("Sell")
+                    local sellPart = sellModel and sellModel:FindFirstChild("Mesh")
+                    
+                    if sellPart and hrp then
+                        local oldCFrame = hrp.CFrame
+                        hrp.CFrame = sellPart.CFrame + Vector3.new(0, 3, 0)
+                        task.wait(0.5)
+
+                        for _, tool in ipairs(toolsToSell) do
+                            if not autoStoreRunning then break end
+                            hum:EquipTool(tool)
+                            task.wait(0.2)
+                            requestSellRemote:FireServer("Equipped")
+                            task.wait(0.3)
+                        end
+                        
+                        hrp.CFrame = oldCFrame
+                    else
+                        for _, tool in ipairs(toolsToSell) do
+                            if not autoStoreRunning then break end
+                            hum:EquipTool(tool)
+                            task.wait(0.2)
+                            requestSellRemote:FireServer("Equipped")
+                            task.wait(0.3)
+                        end
+                    end
+                end
+            end
+            task.wait(1.5)
+        end
+    end)
+end
+
+-- ADVANCED SUPER FAST AUTO TAKE LOGIC
+local autoRunning = false
+local function startAutoTake(rarity, minV, maxV)
+    autoRunning = true
+    spawn(function()
+        while autoRunning do
+            local char = player.Character
+            local rootPart = char and char:FindFirstChild("HumanoidRootPart")
+            if not rootPart then task.wait(0.1) continue end
+
+            -- 1. Read the GUI state dynamically
+            local head = char:FindFirstChild("Head")
+            local gui = head and (head:FindFirstChild("CarryCountGUI") or head:FindFirstChildWhichIsA("BillboardGui"))
+            local countLabel = gui and gui:FindFirstChild("CountLabel", true)
+            
+            local curCarry, maxCarry = 0, 1
+            if countLabel then
+                curCarry, maxCarry = parseCarryCount(countLabel.Text)
+            end
+
+            -- 2. State Machine: If full -> Go to Base
+            if curCarry >= maxCarry then
+                local p = workspace:FindFirstChild("Plot_"..player.Name) or workspace:FindFirstChild("Plot_"..player.DisplayName)
+                if p and p:FindFirstChild("Spawn") then 
+                    rootPart.CFrame = p.Spawn.CFrame + Vector3.new(0,3,0) 
+                    task.wait(0.5) -- Wait to drop items off
+                end
+            
+            -- 3. State Machine: If not full -> Hunt
+            else
+                local spawners = workspace:FindFirstChild("ItemSpawners")
+                local searchArea = (spawners and spawners:FindFirstChild(rarity)) and spawners[rarity]:GetDescendants() or (spawners and spawners:GetDescendants()) or workspace:GetDescendants()
+                
+                local bestNPC = nil
+                local bestDist = math.huge
+                local bestPrompt = nil
+                
+                -- Find closest valid NPC
+                for _, npc in pairs(searchArea) do
+                    if npc:IsA("Model") and npc.Name == "SpawnedItem" then
+                        local targetHRP = npc:FindFirstChild("HumanoidRootPart")
+                        local earningsLbl = npc:FindFirstChild("Earnings", true)
+                        local prompt = npc:FindFirstChildWhichIsA("ProximityPrompt", true)
+                        
+                        if targetHRP and earningsLbl and prompt then
+                            local val = parseEarningsText(earningsLbl.Text)
+                            if val >= minV and val <= maxV then 
+                                local dist = (rootPart.Position - targetHRP.Position).Magnitude
+                                if dist < bestDist then
+                                    bestDist = dist
+                                    bestNPC = targetHRP
+                                    bestPrompt = prompt
+                                end
+                            end
+                        end
+                    end
+                end
+
+                -- 4. Execute Spam logic if NPC found
+                if bestNPC and bestPrompt then
+                    local originalText = countLabel and countLabel.Text or ""
+                    local timeout = tick() + 3 -- 3 second max timeout to prevent infinite freeze
+                    
+                    -- Pre-optimize the prompt for instant firing
+                    local oldHold = bestPrompt.HoldDuration
+                    local oldLoS = bestPrompt.RequiresLineOfSight
+                    bestPrompt.HoldDuration = 0
+                    bestPrompt.RequiresLineOfSight = false
+                    
+                    -- SPAM LOOP: Only stops when the UI text changes (e.g. 0/6 -> 1/6)
+                    while autoRunning and tick() < timeout do
+                        if not bestNPC:IsDescendantOf(workspace) then
+                            break -- NPC was deleted/taken
+                        end
+                        
+                        rootPart.CFrame = bestNPC.CFrame -- Anchor to NPC
+                        fireproximityprompt(bestPrompt)
+                        task.wait() -- Spam as fast as the frame rate allows
+                        
+                        if countLabel and countLabel.Text ~= originalText then
+                            break -- SUCCESS! The text updated.
+                        end
+                    end
+                    
+                    -- Restore prompt properties
+                    pcall(function()
+                        bestPrompt.HoldDuration = oldHold
+                        bestPrompt.RequiresLineOfSight = oldLoS
+                    end)
+                else
+                    task.wait(0.2) -- No NPCs found in range, yield slightly
+                end
+            end
+        end
+    end)
+end
+
+-- USEFUL TAB: AUTO STORE UI
+local ASContainer = Instance.new("Frame")
+ASContainer.Size = UDim2.new(1, 0, 0, 40);
+ASContainer.BackgroundTransparency = 1; ASContainer.ClipsDescendants = true; ASContainer.Parent = UsefulPage
+local ASMainBtn = createBtn("Auto Store / Sell ▼", ASContainer, "Red")
+
+local ASOpts = Instance.new("Frame")
+ASOpts.Size = UDim2.new(1, 0, 0, 110);
+ASOpts.Position = UDim2.new(0, 0, 0, 45); ASOpts.BackgroundTransparency = 1; ASOpts.Parent = ASContainer
+
+local keepMinVal = 0
+local function createStoreSlider(parent, maxLimit, callback)
+    local frame = Instance.new("Frame");
+    frame.Size = UDim2.new(1, 0, 0, 50); frame.BackgroundTransparency = 1; frame.Parent = parent
+    local label = Instance.new("TextLabel");
+    label.Size = UDim2.new(1, 0, 0, 20); label.BackgroundTransparency = 1; label.TextColor3 = Color3.fromRGB(120, 120, 120); label.Font = Enum.Font.Gotham; label.TextSize = 11;
+    label.Parent = frame
+    local tray = Instance.new("Frame"); tray.Size = UDim2.new(1, -20, 0, 6);
+    tray.Position = UDim2.new(0, 10, 0, 30); tray.BackgroundColor3 = Color3.fromRGB(240, 240, 240); tray.Parent = frame;
+    Instance.new("UICorner", tray)
+    local blue = Instance.new("Frame"); blue.BackgroundColor3 = Color3.fromRGB(255, 80, 80); blue.BorderSizePixel = 0; blue.Parent = tray;
+    Instance.new("UICorner", blue)
+    local ball = Instance.new("TextButton"); ball.Size = UDim2.new(0, 16, 0, 16);
+    ball.Position = UDim2.new(0, -8, 0.5, -8); ball.BackgroundColor3 = Color3.fromRGB(255, 255, 255); ball.Text = ""; ball.Parent = tray;
+    Instance.new("UICorner", ball).CornerRadius = UDim.new(1, 0); Instance.new("UIStroke", ball).Color = Color3.fromRGB(200, 200, 200)
+
+    local function update(pos)
+        ball.Position = UDim2.new(pos, -8, 0.5, -8)
+        blue.Size = UDim2.new(pos, 0, 1, 0)
+        local val = math.floor(pos * maxLimit)
+        label.Text = "Keep Minimum: " .. formatValue(val) .. " & Up"
+        callback(val)
+    end
+    
+    local d = false
+    
+    ball.MouseButton1Down:Connect(function() d = true end)
+    UserInputService.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then d = false end end)
+    UserInputService.InputChanged:Connect(function(i)
+        if d and i.UserInputType == Enum.UserInputType.MouseMovement then
+            update(math.clamp((i.Position.X - tray.AbsolutePosition.X) / tray.AbsoluteSize.X, 0, 1))
+        end
+    end)
+    update(0)
+end
+
+createStoreSlider(ASOpts, 10000000000, function(val) keepMinVal = val end)
+
+local ASStartBtn = createBtn("START STORING", ASOpts, "Red")
+ASStartBtn.Position = UDim2.new(0, 0, 0, 65)
+ASStartBtn.MouseButton1Click:Connect(function()
+    if ASStartBtn.Text == "START STORING" then
+        ASStartBtn.Text = "STOP STORING"; ASStartBtn.TextColor3 = Color3.fromRGB(80, 80, 80)
+        startAutoStore(keepMinVal)
+    else
+        ASStartBtn.Text = "START STORING";
+        ASStartBtn.TextColor3 = Color3.fromRGB(255, 80, 80)
+        autoStoreRunning = false
+    end
+end)
+
+local asExp = false
+ASMainBtn.MouseButton1Click:Connect(function()
+    asExp = not asExp
+    TweenService:Create(ASContainer, TWEEN_INFO, {Size = asExp and UDim2.new(1, 0, 0, 160) or UDim2.new(1, 0, 0, 40)}):Play()
+    ASMainBtn.Text = asExp and "Auto Store / Sell ▲" or "Auto Store / Sell ▼"
+end)
+
+-- USEFUL TAB: AUTO TAKE UI
+local ATContainer = Instance.new("Frame")
+ATContainer.Size = UDim2.new(1, 0, 0, 40);
+ATContainer.Position = UDim2.new(0,0,0,50); ATContainer.BackgroundTransparency = 1; ATContainer.ClipsDescendants = true; ATContainer.Parent = UsefulPage
+local ATMainBtn = createBtn("Auto Take... ▼", ATContainer)
+local ATList = Instance.new("Frame")
+ATList.Size = UDim2.new(1, 0, 0, 1200);
+ATList.Position = UDim2.new(0, 0, 0, 45); ATList.BackgroundTransparency = 1; ATList.Parent = ATContainer
+Instance.new("UIListLayout", ATList).Padding = UDim.new(0, 5)
+
+local function createDualSlider(parent, maxLimit, callback)
+    local frame = Instance.new("Frame");
+    frame.Size = UDim2.new(1, 0, 0, 55); frame.BackgroundTransparency = 1; frame.Parent = parent
+    local label = Instance.new("TextLabel");
+    label.Size = UDim2.new(1, 0, 0, 20); label.BackgroundTransparency = 1; label.Text = "Range: 0 - " .. formatValue(maxLimit);
+    label.TextColor3 = Color3.fromRGB(120, 120, 120); label.Font = Enum.Font.Gotham; label.TextSize = 10;
+    label.Parent = frame
+    local tray = Instance.new("Frame"); tray.Size = UDim2.new(1, -20, 0, 6);
+    tray.Position = UDim2.new(0, 10, 0, 30); tray.BackgroundColor3 = Color3.fromRGB(240, 240, 240); tray.Parent = frame;
+    Instance.new("UICorner", tray)
+    local blue = Instance.new("Frame"); blue.BackgroundColor3 = Color3.fromRGB(0, 140, 255); blue.BorderSizePixel = 0; blue.Parent = tray;
+    Instance.new("UICorner", blue)
+    local b1 = Instance.new("TextButton"); b1.Size = UDim2.new(0, 14, 0, 14);
+    b1.Position = UDim2.new(0, -7, 0.5, -7); b1.BackgroundColor3 = Color3.fromRGB(255, 255, 255); b1.Text = ""; b1.Parent = tray;
+    Instance.new("UICorner", b1).CornerRadius = UDim.new(1, 0); Instance.new("UIStroke", b1).Color = Color3.fromRGB(200, 200, 200)
+    local b2 = Instance.new("TextButton");
+    b2.Size = UDim2.new(0, 14, 0, 14); b2.Position = UDim2.new(1, -7, 0.5, -7); b2.BackgroundColor3 = Color3.fromRGB(255, 255, 255); b2.Text = "";
+    b2.Parent = tray; Instance.new("UICorner", b2).CornerRadius = UDim.new(1, 0); Instance.new("UIStroke", b2).Color = Color3.fromRGB(200, 200, 200)
+
+    local v1, v2 = 0, 1
+    local function up()
+        local l, h = math.min(v1, v2), math.max(v1, v2)
+        blue.Position = UDim2.new(l, 0, 0, 0);
+        blue.Size = UDim2.new(h-l, 0, 1, 0)
+        local minV, maxV = math.floor(l*maxLimit), math.floor(h*maxLimit)
+        label.Text = "Range: "..formatValue(minV).." - "..formatValue(maxV)
+        callback(minV, maxV)
+    end
+    local function drag(b, is1)
+        local d = false
+        b.MouseButton1Down:Connect(function() d = true end)
+        UserInputService.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then d = false end end)
+        
+        UserInputService.InputChanged:Connect(function(i)
+            if d and i.UserInputType == Enum.UserInputType.MouseMovement then
+                local p = math.clamp((i.Position.X - tray.AbsolutePosition.X) / tray.AbsoluteSize.X, 0, 1)
+                b.Position = UDim2.new(p, -7, 0.5, -7)
+                if is1 then v1 = p else v2 = p end
+                up()
+            end
+        end)
+    end
+    drag(b1, true);
+    drag(b2, false); up()
+end
+
+for _, rData in pairs(RARITIES) do
+    local RarityFrame = Instance.new("Frame")
+    RarityFrame.Size = UDim2.new(1, 0, 0, 38);
+    RarityFrame.BackgroundTransparency = 1; RarityFrame.ClipsDescendants = true; RarityFrame.Parent = ATList
+    local RB = createBtn(rData.Name .. " ▼", RarityFrame)
+    local Opts = Instance.new("Frame")
+    Opts.Size = UDim2.new(1, 0, 0, 110);
+    Opts.Position = UDim2.new(0, 0, 0, 42); Opts.BackgroundTransparency = 1; Opts.Parent = RarityFrame
+    
+    local curMin, curMax = 0, rData.MaxValue
+    createDualSlider(Opts, rData.MaxValue, function(mi, ma) curMin, curMax = mi, ma end)
+    
+    local StartB = createBtn("START", Opts, "Blue")
+    StartB.Position = UDim2.new(0, 0, 0, 65)
+    local exp = false
+    RB.MouseButton1Click:Connect(function()
+        exp = not exp
+        TweenService:Create(RarityFrame, QUICK_INFO, {Size = exp and UDim2.new(1, 0, 0, 180) or 
+        UDim2.new(1, 0, 0, 38)}):Play()
+        RB.Text = exp and rData.Name.." ▲" or rData.Name.." ▼"
+    end)
+    StartB.MouseButton1Click:Connect(function()
+        if StartB.Text == "START" then 
+            StartB.Text = "STOP"; StartB.TextColor3 = Color3.fromRGB(255, 80, 80); 
+            startAutoTake(rData.Name, curMin, curMax)
+        else 
+            StartB.Text = "START"; StartB.TextColor3 = Color3.fromRGB(0, 140, 255); 
+            autoRunning = false 
+        end
+    end)
+end
+
+local atExp = false
+ATMainBtn.MouseButton1Click:Connect(function()
+    atExp = not atExp
+    TweenService:Create(ATContainer, TWEEN_INFO, {Size = atExp and UDim2.new(1, 0, 0, 1500) or UDim2.new(1, 0, 0, 40)}):Play()
+    ATMainBtn.Text = atExp and "Auto Take... ▲" or "Auto Take... ▼"
+end)
+
+-- UI TOGGLES AND DRAGGING
+local function createToggle(text, parent, callback)
+    local frame = Instance.new("Frame");
+    frame.Size = UDim2.new(1, 0, 0, 30); frame.BackgroundTransparency = 1; frame.Parent = parent
+    local bg = Instance.new("TextButton");
+    bg.Size = UDim2.new(0, 40, 0, 20); bg.BackgroundColor3 = Color3.fromRGB(230, 230, 230); bg.Text = ""; bg.Parent = frame;
+    bg.Position = UDim2.new(1, -40, 0.5, -10); Instance.new("UICorner", bg).CornerRadius = UDim.new(1, 0)
+    local label = Instance.new("TextLabel");
+    label.Size = UDim2.new(0.6, 0, 1, 0); label.Text = text; label.Font = Enum.Font.Gotham; label.TextColor3 = Color3.fromRGB(80,80,80); label.TextSize = 13;
+    label.TextXAlignment = Enum.TextXAlignment.Left; label.BackgroundTransparency = 1; label.Parent = frame
+    local ball = Instance.new("Frame");
+    ball.Size = UDim2.new(0, 16, 0, 16); ball.Position = UDim2.new(0, 2, 0.5, -8); ball.BackgroundColor3 = Color3.fromRGB(255, 255, 255); ball.Parent = bg;
+    Instance.new("UICorner", ball).CornerRadius = UDim.new(1, 0)
+    local active = false
+    bg.MouseButton1Click:Connect(function()
+        active = not active
+        TweenService:Create(ball, QUICK_INFO, {Position = active and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)}):Play()
+        TweenService:Create(bg, QUICK_INFO, {BackgroundColor3 = active and Color3.fromRGB(0, 140, 255) or Color3.fromRGB(230, 230, 230)}):Play()
+        callback(active)
+    end)
+end
+
+local function createSlider(text, parent, min, max, default, callback)
+    local frame = Instance.new("Frame");
+    frame.Size = UDim2.new(1, 0, 0, 45); frame.BackgroundTransparency = 1; frame.Parent = parent
+    local label = Instance.new("TextLabel");
+    label.Size = UDim2.new(1, 0, 0, 18); label.BackgroundTransparency = 1; label.Text = text .. ": " .. default;
+    label.TextColor3 = Color3.fromRGB(100, 100, 100); label.Font = Enum.Font.Gotham; label.TextSize = 12; label.TextXAlignment = Enum.TextXAlignment.Left;
+    label.Parent = frame
+    local tray = Instance.new("Frame"); tray.Size = UDim2.new(1, 0, 0, 6);
+    tray.Position = UDim2.new(0, 0, 0, 28); tray.BackgroundColor3 = Color3.fromRGB(240, 240, 240); tray.Parent = frame;
+    Instance.new("UICorner", tray)
+    local blueBar = Instance.new("Frame"); blueBar.Size = UDim2.new((default-min)/(max-min), 0, 1, 0); blueBar.BackgroundColor3 = Color3.fromRGB(0, 140, 255);
+    blueBar.BorderSizePixel = 0; blueBar.Parent = tray; Instance.new("UICorner", blueBar)
+    local ball = Instance.new("TextButton");
+    ball.Size = UDim2.new(0, 16, 0, 16); ball.Position = UDim2.new((default-min)/(max-min), -8, 0.5, -8); ball.BackgroundColor3 = Color3.fromRGB(255, 255, 255); ball.Text = "";
+    ball.Parent = tray; Instance.new("UICorner", ball).CornerRadius = UDim.new(1, 0); Instance.new("UIStroke", ball).Color = Color3.fromRGB(200, 200, 200)
+    local draggingS = false
+    ball.MouseButton1Down:Connect(function() draggingS = true end)
+    UserInputService.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then draggingS = false end end)
+    UserInputService.InputChanged:Connect(function(input)
+        if draggingS and input.UserInputType == Enum.UserInputType.MouseMovement then
+            local pos = math.clamp((input.Position.X - tray.AbsolutePosition.X) / tray.AbsoluteSize.X, 0, 1)
+            ball.Position = UDim2.new(pos, -8, 0.5, -8); blueBar.Size = UDim2.new(pos, 0, 1, 0)
+            local val = math.floor(min + (max - min) * pos); label.Text = text .. ": " .. val; callback(val)
+        end
+    end)
+end
+
+local infJumpConn
+createToggle("Infinite Jump ▼", PlayerPage, function(s)
+    if s then infJumpConn = UserInputService.JumpRequest:Connect(function() player.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping") end)
+    elseif infJumpConn then infJumpConn:Disconnect() end
+end)
+
+local noclipConn
+createToggle("Noclip ▼", PlayerPage, function(s)
+    if s then
+        -- FORCE ARM AND BODY COLLISION OFF EVERY FRAME
+        noclipConn = RunService.Stepped:Connect(function()
+            if player.Character then
+                for _, v in pairs(player.Character:GetDescendants()) do
+                    if v:IsA("BasePart") then
+                        v.CanCollide = false
+                    end
+                end
+            end
+        end)
+    else
+        if noclipConn then noclipConn:Disconnect() end
+        if player.Character then
+            for _, v in pairs(player.Character:GetDescendants()) do
+                if v:IsA("BasePart") then
+                    v.CanCollide = true
+                end
+            end
+            -- Tiny nudge to instantly wake up the physics engine
+            if player.Character:FindFirstChild("HumanoidRootPart") then
+                player.Character.HumanoidRootPart.CFrame = player.Character.HumanoidRootPart.CFrame + Vector3.new(0, 0.05, 0)
+            end
+        end
+    end
+end)
+
+createSlider("Walkspeed", PlayerPage, 16, 250, 16, function(v) if player.Character:FindFirstChildOfClass("Humanoid") then player.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = v end end)
+createSlider("JumpPower", PlayerPage, 50, 400, 50, function(v) local hum = player.Character:FindFirstChildOfClass("Humanoid") if hum then hum.UseJumpPower = true;
+hum.JumpPower = v end end)
+
+local dragging, dragStart, startPos
+TopBar.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging, dragStart, startPos = true, input.Position, Main.Position end end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+UserInputService.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end end)
+
+local minimized = false
+MinBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    if Main:IsA("CanvasGroup") then
+        TweenService:Create(Main, TWEEN_INFO, {Size = minimized and UDim2.new(0, 240, 0, 45) or UDim2.new(0, 240, 0, 340)}):Play()
+    else
+        Main.Size = minimized and UDim2.new(0, 240, 0, 45) or UDim2.new(0, 240, 0, 340)
+    end
+    ContentFrame.Visible, SwitchBtn.Visible = not minimized, not minimized
+    MinBtn.Text = minimized and "+" or "-"
+end)
+
+local currentTab = 1
+local tabs = {WorldPage, PlayerPage, UsefulPage}
+local tabNames = {"WORLD ▼", "PLAYER ▼", "USEFUL ▼"}
+SwitchBtn.MouseButton1Click:Connect(function()
+    currentTab = currentTab + 1
+    if currentTab > #tabs then currentTab = 1 end
+    for i, page in pairs(tabs) do page.Visible = (i == currentTab) end
+    SwitchBtn.Text = tabNames[currentTab]
+end)
+
+local function toggleUI()
+    Main.Visible = not Main.Visible
+end
+
+task.delay(0.1, function() Main.Visible = true end)
+UserInputService.InputBegan:Connect(function(i, g) if not g and i.KeyCode == Enum.KeyCode.V then toggleUI() end end)
